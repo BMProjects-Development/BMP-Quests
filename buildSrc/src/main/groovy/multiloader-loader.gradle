@@ -5,6 +5,11 @@ tasks.named('processResources').configure { inputs.property('integrationTests', 
 
 if (rootProject.hasProperty('integrationTests')) {
     sourceSets.main.java.srcDir(rootProject.file('common/src/integration/java'))
+    if (rootProject.hasProperty('benchmark')) {
+        tasks.withType(JavaExec).configureEach {
+            if (name == 'runServer') systemProperty 'bmpquests.benchmark', 'true'
+        }
+    }
     tasks.named('processResources').configure {
         doLast {
             def config = destinationDir.toPath().resolve('bmpquests.mixins.json').toFile()

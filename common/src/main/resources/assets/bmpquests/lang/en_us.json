@@ -1,4 +1,6 @@
 {
+  "bmpquests.observation.recipes": "Click to view recipes.",
+  "bmpquests.observation.pick": "Choose a block",
   "bmpquests.bulk": "Bulk Edit",
   "bmpquests.bulk.title": "Bulk Edit: %s quests · %s",
   "bmpquests.bulk.general": "General",

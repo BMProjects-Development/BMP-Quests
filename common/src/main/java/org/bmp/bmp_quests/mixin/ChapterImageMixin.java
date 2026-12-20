@@ -12,14 +12,10 @@ import org.spongepowered.asm.mixin.injection.callback.*;
 @Mixin(value = ChapterImage.class, remap = false)
 public abstract class ChapterImageMixin implements DynamicImage {
     @Unique private ImageVisibility bmpquests$visibility = ImageVisibility.ALWAYS;
-    @Unique private TeamData bmpquests$team;
-    @Unique private long bmpquests$revision = -1;
-    @Unique private boolean bmpquests$cached;
 
     @Override public ImageVisibility bmpquests$getVisibility() { return bmpquests$visibility; }
     @Override public void bmpquests$setVisibility(ImageVisibility visibility) {
         bmpquests$visibility = visibility;
-        bmpquests$revision = -1;
     }
 
     @Inject(method = "writeData", at = @At("TAIL"))
@@ -40,12 +36,6 @@ public abstract class ChapterImageMixin implements DynamicImage {
     @Inject(method = "shouldShowImage", at = @At("RETURN"), cancellable = true)
     private void bmpquests$visible(TeamData team, CallbackInfoReturnable<Boolean> cir) {
         if (!cir.getReturnValueZ() || bmpquests$visibility.mode() == ImageVisibility.Mode.ALWAYS) return;
-        long revision = ProgressRevision.current();
-        if (bmpquests$revision != revision || bmpquests$team != team) {
-            bmpquests$team = team;
-            bmpquests$cached = bmpquests$visibility.test(((ChapterImage)(Object)this).getQuestFile(), team);
-            bmpquests$revision = revision;
-        }
-        cir.setReturnValue(bmpquests$cached);
+        cir.setReturnValue(bmpquests$visibility.test(((ChapterImage)(Object)this).getQuestFile(), team));
     }
 }

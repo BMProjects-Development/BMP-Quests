@@ -13,6 +13,7 @@ neoForge {
 }
 
 dependencies {
+    compileOnly "dev.emi:emi-neoforge:${emi_version}:api"
     compileOnly("dev.ftb.mods:ftb-quests-neoforge:${ftb_quests_version}") { transitive = false }
     compileOnly("dev.ftb.mods:ftb-library-neoforge:${ftb_library_version}") { transitive = false }
     compileOnly("dev.ftb.mods:ftb-teams-neoforge:${ftb_teams_version}") { transitive = false }

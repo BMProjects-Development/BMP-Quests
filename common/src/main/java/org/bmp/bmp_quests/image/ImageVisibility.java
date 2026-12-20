@@ -18,6 +18,9 @@ public record ImageVisibility(Mode mode, long quest, boolean any, List<Condition
     public enum Mode { ALWAYS, FOLLOW, AVAILABLE, COMPLETED, CONDITIONS }
     public record Condition(long quest, Mode mode) {
         public boolean test(BaseQuestFile file, TeamData team) {
+            return matches(file, team, quest, mode);
+        }
+        private static boolean matches(BaseQuestFile file, TeamData team, long quest, Mode mode) {
             Quest target = file.getQuest(quest);
             if (team == null || target == null || !target.isValid()) return false;
             return switch (mode) {
@@ -32,10 +35,11 @@ public record ImageVisibility(Mode mode, long quest, boolean any, List<Condition
     public boolean test(BaseQuestFile file, TeamData team) {
         if (mode == Mode.ALWAYS) return true;
         if (team == null || team.getTeamId().equals(net.minecraft.Util.NIL_UUID)) return false;
-        if (mode != Mode.CONDITIONS) return new Condition(quest, mode).test(file, team);
-        if (conditions.isEmpty()) return false;
-        return any ? conditions.stream().anyMatch(c -> c.test(file, team))
-                : conditions.stream().allMatch(c -> c.test(file, team));
+        if (mode != Mode.CONDITIONS) return Condition.matches(file, team, quest, mode);
+        for (int i = 0; i < conditions.size(); i++) {
+            if (conditions.get(i).test(file, team) == any) return any;
+        }
+        return !any && !conditions.isEmpty();
     }
 
     public boolean hasMissingQuest(BaseQuestFile file) {

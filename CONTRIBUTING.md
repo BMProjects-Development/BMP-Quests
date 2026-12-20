@@ -25,15 +25,17 @@ Use disposable development directories. Start each server once, review its gener
 
 Fabric uses `fabric/runs/server`, NeoForge uses `neoforge/run`. Successful runs print `BMPQUESTS_INTEGRATION_PASS` and create `integration-result.txt` inside the run directory. They stop automatically. Tests create a chapter of 100 quests and retain the fixture for inspection. Repeated runs add another chapter. Never point them at a real quest book.
 
+Add `-Pbenchmark` to an integration run to log median visibility scan and batch edit times. To test newer dependencies, pass e.g. `"-Pftb_quests_version=2101.1.42" "-Pftb_library_version=2101.1.41"`.
+
 Normal clients: `:fabric:runClient` and `:neoforge:runClient`. The optional NeoForge `-PvisualTests` opens an existing disposable world named `BMP-Tests`; it does not create that world. See [test coverage](docs/testing.md) for the recorded results and remaining manual scenarios.
 
 After integration runs, build release artifacts **without** `-PintegrationTests`. Resource generation tracks the option, so the test mixin is removed automatically. Verify that no `IntegrationMixin` or test classes occur in distributable JARs.
 
 ## Integration notes
 
-- The inspected upstream source is [FTB Quests `1.21.1/main`](https://github.com/FTBTeam/FTB-Quests/tree/1.21.1/main), commit `dc94c46a6a9ae806fb5921159513448fcedc8816`.
+- The inspected upstream source is [FTB Quests `1.21.1/main`](https://github.com/FTBTeam/FTB-Quests/tree/1.21.1/main), commit `cd09de8275fa4454a149b21643189372c1e76930`.
 - `ChapterImageMixin` extends image SNBT and its native network representation. Both endpoints must have BMP Quests installed.
-- Image rules use the original `Quest.isVisible`, `TeamData.canStartTasks` and completion state. Progress cache invalidation and team identity invalidate the addon cache. The loading team fails closed.
+- Image rules use the original `Quest.isVisible`, `TeamData.canStartTasks` and completion state. FTB owns the progress caches. An open quest panel is refreshed with its center preserved only when the image widgets differ from the current team’s visibility. The loading team fails closed.
 - The standard image editor and list editor configure rules; no image IDs or translation files need manual editing.
 - Bulk requests contain operations, not arbitrary replacement object snapshots. The server checks FTB editor permissions and editing mode, limits the request, builds snapshots, checks the combined dependency graph and creates reward IDs itself.
 - One `BulkTransaction` records the whole batch in FTB history. Mutation failures restore the previous state before publishing updates. Only changed translation locales are synchronized. All language entries are retained when copying and undoing reward removal.

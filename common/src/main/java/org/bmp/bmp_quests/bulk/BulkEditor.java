@@ -111,6 +111,7 @@ public final class BulkEditor {
         require(Set.of("ADD", "REMOVE", "CLEAR").contains(action), "invalid");
         LinkedHashSet<Long> dependencies = new LinkedHashSet<>();
         quest.streamDependencies().forEach(q -> dependencies.add(q.id));
+        Set<Long> removed = new HashSet<>(dependencies);
         if (action.equals("CLEAR")) dependencies.clear();
         else {
             long[] requested = operation.getLongArray("quests");
@@ -124,10 +125,12 @@ public final class BulkEditor {
         ListTag list = new ListTag();
         dependencies.forEach(id -> list.add(StringTag.valueOf(QuestObjectBase.getCodeString(id))));
         data.put("dependencies", list);
-        // Control points for removed connections must not survive a clear/remove operation.
-        CompoundTag points = data.getCompound("dep_control_pts").copy();
-        for (String id : new HashSet<>(points.getAllKeys())) if (!dependencies.contains(QuestObjectBase.parseCodeString(id))) points.remove(id);
-        data.put("dep_control_pts", points);
+        removed.removeAll(dependencies);
+        for (String key : List.of("dep_control_pts", "dep_line_visibility")) {
+            CompoundTag settings = data.getCompound(key);
+            for (long id : removed) settings.remove(QuestObjectBase.getCodeString(id));
+            if (settings.isEmpty()) data.remove(key);
+        }
     }
 
     private static void validateDependencies(ServerQuestFile file, Map<Long, BulkTransaction.State> after) {

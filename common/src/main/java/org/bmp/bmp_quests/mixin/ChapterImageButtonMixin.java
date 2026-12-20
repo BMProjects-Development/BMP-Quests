@@ -3,6 +3,7 @@ package org.bmp.bmp_quests.mixin;
 import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.util.TooltipList;
 import dev.ftb.mods.ftbquests.client.gui.quests.*;
+import dev.ftb.mods.ftbquests.client.ClientQuestFile;
 import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.theme.property.ThemeProperties;
 import net.minecraft.client.gui.GuiGraphics;
@@ -19,17 +20,23 @@ public abstract class ChapterImageButtonMixin {
     @Shadow @Final private QuestScreen questScreen;
     @Shadow @Final private ChapterImage chapterImage;
 
+    @Unique
+    private boolean bmpquests$hidden() {
+        var file = ClientQuestFile.getInstance();
+        return !file.canEdit() && !chapterImage.shouldShowImage(file.selfTeamData);
+    }
+
     @Inject(method = "draw", at = @At("HEAD"), cancellable = true)
     private void bmpquests$draw(GuiGraphics graphics, Theme theme, int x, int y, int w, int h, CallbackInfo ci) {
-        if (!((QuestScreenAccessor)questScreen).bmpquests$getFile().canEdit() && !chapterImage.shouldShowImage(((QuestScreenAccessor)questScreen).bmpquests$getFile().selfTeamData)) ci.cancel();
+        if (bmpquests$hidden()) ci.cancel();
     }
     @Inject(method = "checkMouseOver", at = @At("HEAD"), cancellable = true)
     private void bmpquests$mouse(int x, int y, CallbackInfoReturnable<Boolean> cir) {
-        if (!((QuestScreenAccessor)questScreen).bmpquests$getFile().canEdit() && !chapterImage.shouldShowImage(((QuestScreenAccessor)questScreen).bmpquests$getFile().selfTeamData)) cir.setReturnValue(false);
+        if (bmpquests$hidden()) cir.setReturnValue(false);
     }
     @Inject(method = "addMouseOverText", at = @At("TAIL"))
     private void bmpquests$warning(TooltipList list, CallbackInfo ci) {
-        if (((QuestScreenAccessor)questScreen).bmpquests$getFile().canEdit() && ((DynamicImage)(Object)chapterImage).bmpquests$getVisibility().hasMissingQuest(((QuestScreenAccessor)questScreen).bmpquests$getFile()))
+        if (chapterImage.getQuestFile().canEdit() && ((DynamicImage)(Object)chapterImage).bmpquests$getVisibility().hasMissingQuest(chapterImage.getQuestFile()))
             list.add(Component.translatable("bmpquests.visibility.missing"));
     }
     @ModifyArg(method = "onClicked", at = @At(value = "INVOKE",

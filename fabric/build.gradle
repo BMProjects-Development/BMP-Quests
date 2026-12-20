@@ -4,6 +4,7 @@ plugins {
 }
 repositories { maven { url = 'https://maven.siphalor.de/' } }
 dependencies {
+    modCompileOnly "dev.emi:emi-fabric:${emi_version}:api"
     minecraft "com.mojang:minecraft:${minecraft_version}"
     mappings loom.layered {
         officialMojangMappings()

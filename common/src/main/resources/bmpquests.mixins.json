@@ -3,9 +3,9 @@
   "minVersion": "0.8",
   "package": "org.bmp.bmp_quests.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ChapterImageMixin", "TeamDataMixin", "TranslationManagerAccessor", "ImageEditSyncMixin"],
+  "mixins": ["ChapterImageMixin", "TranslationManagerAccessor"],
   "client": [
-    "ChapterImageConfigMixin", "QuestButtonMixin", "ChapterImageButtonMixin", "QuestScreenAccessor", "QuestPanelMixin"
+    "ChapterImageConfigMixin", "QuestButtonMixin", "ChapterImageButtonMixin", "QuestScreenAccessor", "ObservationTaskMixin"
   ],
   "server": [],
   "injectors": {

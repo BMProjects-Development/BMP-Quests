@@ -3,6 +3,9 @@ package org.bmp.bmp_quests.test;
 import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.reward.*;
 import dev.ftb.mods.ftbquests.quest.translation.TranslationKey;
+import dev.ftb.mods.ftbquests.quest.task.ObservationTask;
+import net.minecraft.world.item.Items;
+import org.bmp.bmp_quests.observation.ObservationTargets;
 import io.netty.buffer.Unpooled;
 import net.minecraft.nbt.*;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -47,6 +50,8 @@ public final class IntegrationChecks {
             }
             Quest a = quests.get(0), b = quests.get(1);
             checkTitleEdits(file, quests);
+            checkLineSettings(file, quests);
+            checkObservation(file, a);
             TeamData team = new TeamData(UUID.randomUUID(), file);
             file.addData(team, true);
             ChapterImage image = new ChapterImage(file.newID(), chapter); image.onCreated();
@@ -56,20 +61,32 @@ public final class IntegrationChecks {
             dynamic.bmpquests$setVisibility(new ImageVisibility(ImageVisibility.Mode.FOLLOW, b.id, false, List.of()));
             check(!image.shouldShowImage(team), "follows invisible quest");
             team.setCompleted(b.id, new Date());
-            check(image.shouldShowImage(team), "progress invalidates image cache");
+            check(image.shouldShowImage(team), "progress updates visibility");
             team.setCompleted(b.id, null);
             check(!image.shouldShowImage(team), "progress reset hides image");
             dynamic.bmpquests$setVisibility(new ImageVisibility(ImageVisibility.Mode.COMPLETED, a.id, false, List.of()));
             check(!image.shouldShowImage(team), "incomplete quest hidden");
             team.setCompleted(a.id, new Date());
             check(image.shouldShowImage(team), "completed quest shows image");
+            Quest repeat = quests.get(9);
+            CompoundTag repeatData = data(repeat);
+            repeatData.putBoolean("can_repeat", true);
+            repeat.readData(repeatData, file.holderLookup());
+            check(repeat.canBeRepeated(), "repeatable fixture");
+            dynamic.bmpquests$setVisibility(new ImageVisibility(ImageVisibility.Mode.COMPLETED, repeat.id, false, List.of()));
+            for (int cycle = 0; cycle < 2; cycle++) {
+                team.setCompleted(repeat.id, new Date());
+                check(image.shouldShowImage(team), "repeatable quest completed");
+                team.setCompleted(repeat.id, null);
+                check(!image.shouldShowImage(team), "repeatable quest reset");
+            }
             List<ImageVisibility.Condition> conditions = List.of(new ImageVisibility.Condition(a.id, ImageVisibility.Mode.COMPLETED), new ImageVisibility.Condition(b.id, ImageVisibility.Mode.COMPLETED));
             dynamic.bmpquests$setVisibility(new ImageVisibility(ImageVisibility.Mode.CONDITIONS, 0, false, conditions));
             check(!image.shouldShowImage(team), "ALL conditions");
             dynamic.bmpquests$setVisibility(new ImageVisibility(ImageVisibility.Mode.CONDITIONS, 0, true, conditions));
             check(image.shouldShowImage(team), "ANY conditions");
             TeamData other = new TeamData(UUID.randomUUID(), file);
-            check(!image.shouldShowImage(other), "switching team invalidates image cache");
+            check(!image.shouldShowImage(other), "visibility follows current team");
             check(!dynamic.bmpquests$getVisibility().test(file, null), "missing progress fails closed");
             check(!dynamic.bmpquests$getVisibility().test(file, new TeamData(net.minecraft.Util.NIL_UUID, file)), "loading team fails closed");
             ChapterImage roundtrip = new ChapterImage(file.newID(), chapter);
@@ -110,6 +127,7 @@ public final class IntegrationChecks {
             var multiline = BulkEditor.prepare(file, batch); check(multiline.apply(file), "multiline append");
             check(file.getTranslationManager().getStringListTranslation(a, "ru_ru", TranslationKey.QUEST_DESC).orElseThrow().equals(List.of("§aСтрока 0", "", "End", "Последняя", "")), "formatting and trailing newline preserved");
             check(multiline.applyUndo(file), "multiline undo");
+            check(multiline.apply(file) && multiline.applyUndo(file), "multiline redo and restore");
 
             batch = plan(List.of(a,b)); CompoundTag deps = new CompoundTag(); deps.putString("action", "ADD"); deps.putLongArray("quests", new long[]{a.id}); batch.put("dependencies", deps);
             reject(file, batch, "self dependency rejected");
@@ -183,6 +201,7 @@ public final class IntegrationChecks {
             check(((DynamicImage)(Object)image).bmpquests$getVisibility().equals(ImageVisibility.ALWAYS), "image conditions cleared");
             check(imageEdit.applyUndo(file), "image batch undo");
 
+            if (Boolean.getBoolean("bmpquests.benchmark")) IntegrationBenchmark.run(file, quests);
             long imageId = image.id, questId = a.id;
             ImageVisibility saved = dynamic.bmpquests$getVisibility();
             file.saveNow(); file.load(true, false);
@@ -196,6 +215,84 @@ public final class IntegrationChecks {
         } finally {
             file.server.halt(false);
         }
+    }
+
+    private static void checkObservation(ServerQuestFile file, Quest quest) {
+        var task = new ObservationTask(file.newID(), quest);
+        var tag = data(task);
+        tag.putLong("timer", 80);
+        // Existing books can use ordinal-only observation data.
+        tag.remove("observation_type");
+        String[] targets = {"minecraft:stone", "#minecraft:planks", "minecraft:oak_log[axis=x]",
+                "minecraft:chest{Items:[]}", "minecraft:furnace", "minecraft:cow", "#minecraft:skeletons"};
+        for (int i = 0; i < targets.length; i++) {
+            tag.putInt("observe_type", i);
+            tag.putString("to_observe", targets[i]);
+            task.readData(tag, file.holderLookup());
+            var before = data(task);
+            var items = ObservationTargets.resolve(task);
+            check(switch (i) {
+                case 0 -> items.equals(List.of(Items.STONE));
+                case 1 -> items.contains(Items.OAK_PLANKS) && items.contains(Items.BIRCH_PLANKS)
+                        && new HashSet<>(items).size() == items.size();
+                case 2 -> items.equals(List.of(Items.OAK_LOG));
+                case 3 -> items.equals(List.of(Items.CHEST));
+                case 4 -> items.equals(List.of(Items.FURNACE));
+                default -> items.isEmpty();
+            }, "observation target " + targets[i]);
+            check(task.getTimer() == 80 && before.equals(data(task)), "resolution preserves task data");
+        }
+        for (String invalid : List.of("minecraft:air", "bmpquests:missing", "", "minecraft:water", "BAD ID")) {
+            tag.putInt("observe_type", 0);
+            tag.putString("to_observe", invalid);
+            task.readData(tag, file.holderLookup());
+            check(ObservationTargets.resolve(task).isEmpty(), "unavailable target " + invalid);
+        }
+        tag.putInt("observe_type", 4);
+        tag.putString("to_observe", "minecraft:sign");
+        task.readData(tag, file.holderLookup());
+        check(ObservationTargets.resolve(task).isEmpty(), "ambiguous entity type");
+        tag.putInt("observe_type", 2);
+        tag.putString("to_observe", "minecraft:oak_log[axis=invalid]");
+        task.readData(tag, file.holderLookup());
+        check(ObservationTargets.resolve(task).isEmpty(), "invalid state");
+    }
+
+    private static void checkLineSettings(ServerQuestFile file, List<Quest> quests) {
+        Quest owner = quests.get(10), left = quests.get(11), right = quests.get(12);
+        owner.addDependency(left);
+        owner.addDependency(right);
+        owner.setBezierControlPoint(left, 0, 1, 2);
+        owner.setBezierControlPoint(right, 1, 3, 4);
+        var original = data(owner);
+        var visibility = new CompoundTag();
+        visibility.putBoolean(left.getCodeString(), false);
+        visibility.putBoolean(right.getCodeString(), true);
+        original.put("dep_line_visibility", visibility);
+        owner.readData(original, file.holderLookup());
+        var batch = plan(List.of(owner));
+        var op = new CompoundTag();
+        batch.put("dependencies", op);
+        op.putLongArray("quests", new long[]{left.id});
+        op.putString("action", "REMOVE");
+        var remove = BulkEditor.prepare(file, batch);
+        check(remove.apply(file), "remove styled line");
+        var removed = data(owner);
+        op.putString("action", "ADD");
+        var add = BulkEditor.prepare(file, batch);
+        check(add.apply(file), "add removed dependency");
+        for (String key : List.of("dep_control_pts", "dep_line_visibility")) {
+            check(!removed.getCompound(key).contains(left.getCodeString()), "remove " + key);
+            check(!data(owner).getCompound(key).contains(left.getCodeString()), "no stale " + key);
+            check(original.getCompound(key).get(right.getCodeString()).equals(data(owner).getCompound(key).get(right.getCodeString())), "keep " + key);
+        }
+        check(add.applyUndo(file) && remove.applyUndo(file) && data(owner).equals(original), "undo both styles");
+        check(remove.apply(file) && data(owner).equals(removed) && remove.applyUndo(file), "redo styled line");
+        op.putString("action", "CLEAR");
+        var clear = BulkEditor.prepare(file, batch);
+        check(clear.apply(file) && !data(owner).contains("dep_control_pts") && !data(owner).contains("dep_line_visibility"), "clear styled lines");
+        check(clear.applyUndo(file) && data(owner).equals(original), "restore cleared styles");
+        owner.clearDependencies();
     }
 
     private static void checkTitleEdits(ServerQuestFile file, List<Quest> quests) {

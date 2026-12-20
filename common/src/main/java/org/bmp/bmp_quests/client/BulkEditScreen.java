@@ -6,7 +6,6 @@ import dev.ftb.mods.ftblibrary.config.ui.EditConfigScreen;
 import dev.ftb.mods.ftblibrary.ui.*;
 import dev.ftb.mods.ftblibrary.ui.input.MouseButton;
 import dev.ftb.mods.ftbquests.client.ConfigIconItemStack;
-import dev.ftb.mods.ftbquests.client.gui.MultilineTextEditorScreen;
 import dev.ftb.mods.ftbquests.client.gui.quests.QuestScreen;
 import dev.ftb.mods.ftbquests.quest.*;
 import dev.ftb.mods.ftbquests.quest.reward.*;
@@ -17,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 import org.bmp.bmp_quests.bulk.*;
 import org.bmp.bmp_quests.image.ImageVisibility;
 import org.bmp.bmp_quests.net.BulkEditMessage;
-import org.bmp.bmp_quests.mixin.QuestScreenAccessor;
 import java.util.*;
 import java.util.function.Consumer;
 
@@ -43,15 +41,15 @@ public final class BulkEditScreen extends EditConfigScreen {
         }
         CompoundTag plan = new CompoundTag();
         plan.putLongArray("targets", quests.stream().mapToLong(q -> q.id).toArray());
-        plan.putString("locale", ((QuestScreenAccessor)parent).bmpquests$getFile().getLocale());
+        plan.putString("locale", quests.getFirst().getQuestFile().getLocale());
         ConfigGroup group = new ConfigGroup("bmpquests.bulk") {
-            @Override public Component getName() { return Component.translatable("bmpquests.bulk.title", quests.size(), ((QuestScreenAccessor)parent).bmpquests$getFile().getLocale()); }
+            @Override public Component getName() { return Component.translatable("bmpquests.bulk.title", quests.size(), quests.getFirst().getQuestFile().getLocale()); }
         };
         ConfigGroup general = group.getOrCreateSubgroup("general", 0);
         property(general, plan, "size", g -> g.addDouble("value", 0, v -> selected(plan, "size", DoubleTag.valueOf(v)), 0, 0, 8));
         property(general, plan, "shape", g -> g.addEnum("value", "default", v -> selected(plan, "shape", StringTag.valueOf(v.equals("default") ? "" : v)), QuestShape.idMapWithDefault));
         property(general, plan, "icon", g -> g.add("value", new ConfigIconItemStack(), ItemStack.EMPTY,
-                v -> selected(plan, "icon", v.isEmpty() ? new CompoundTag() : v.save(((QuestScreenAccessor)parent).bmpquests$getFile().holderLookup())), ItemStack.EMPTY));
+                v -> selected(plan, "icon", v.isEmpty() ? new CompoundTag() : v.save(quests.getFirst().getQuestFile().holderLookup())), ItemStack.EMPTY));
         tristate(general, plan, "can_repeat");
         property(general, plan, "repeat_cooldown", g -> g.addInt("value", 0, v -> selected(plan, "repeat_cooldown", IntTag.valueOf(v)), 0, 0, 1000000));
         bool(general, plan, "optional");
@@ -140,7 +138,7 @@ public final class BulkEditScreen extends EditConfigScreen {
         if (key.equals("description")) {
             group.add("value", new ListConfig<String, StringConfig>(new StringConfig()) {
                 @Override public void onClicked(Widget widget, MouseButton button, ConfigCallback callback) {
-                    new MultilineTextEditorScreen(Component.translatable("bmpquests.field.description"), this, callback).openGui();
+                    DescriptionEditor.open(this, callback);
                 }
             }, List.of(), lines -> saveText.accept(String.join("\n", lines)), List.of())
                     .setNameKey("bmpquests.text.value").setCanEdit(apply::getValue);

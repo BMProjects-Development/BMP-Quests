@@ -1,4 +1,6 @@
 {
+  "bmpquests.observation.recipes": "Нажмите, чтобы посмотреть рецепты.",
+  "bmpquests.observation.pick": "Выберите блок",
   "bmpquests.bulk": "Массовое редактирование",
   "bmpquests.bulk.title": "Массовое редактирование: %s квестов · %s",
   "bmpquests.bulk.general": "Основные",

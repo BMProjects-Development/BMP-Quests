@@ -6,6 +6,14 @@
 
 Use the JAR matching your loader, on the server and every client. Install FTB Quests and its normal dependencies. Existing books load with their original image behavior until you add BMP visibility settings. The supported FTB release is declared in the mod metadata; use the matching version when updating a pack.
 
+Use Minecraft 1.21.1 with FTB Quests 2101.1.39+, FTB Teams 2101.1.9+, Architectury 13.0.11+ and FTB Library 2101.1.40+ (.41 for Quests .40–.42). Use Fabric Loader 0.20.1+ with Fabric API 0.116.0+ or NeoForge 21.1.265+. Install matching builds on both sides. Books from BMP Quests 1.0.1 need no conversion.
+
+## Observation recipes
+
+Left-click a block Observation task in the quest details. Block states and block NBT use the base item. A tag with several items opens a searchable list. Block entity types need one unambiguous item. Entity targets, unknown blocks and blocks without items keep their normal behavior. The tooltip indicates a viewer and a resolved item. The viewer decides whether a recipe exists.
+
+Install JEI or REI with a compatible FTB XMod Compat, or use EMI. An active FTB recipe helper takes priority over EMI. Without a viewer the click does nothing. Browsing does not submit progress, even on locked or completed tasks. The usual observation time still applies.
+
 ## Conditional chapter images
 
 Enable FTB Quests editing mode, right-click an image and choose Edit. Expand **Visibility**.

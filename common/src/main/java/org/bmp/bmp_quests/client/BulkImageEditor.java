@@ -10,7 +10,6 @@ import net.minecraft.network.chat.Component;
 import org.bmp.bmp_quests.bulk.BulkEditor;
 import org.bmp.bmp_quests.image.ImageVisibility;
 import org.bmp.bmp_quests.net.BulkEditMessage;
-import org.bmp.bmp_quests.mixin.QuestScreenAccessor;
 import java.util.*;
 
 public final class BulkImageEditor {
@@ -21,7 +20,7 @@ public final class BulkImageEditor {
         }
         CompoundTag plan = new CompoundTag();
         plan.putLongArray("targets", images.stream().mapToLong(i -> i.id).toArray());
-        plan.putString("locale", ((QuestScreenAccessor)screen).bmpquests$getFile().getLocale());
+        plan.putString("locale", images.getFirst().getQuestFile().getLocale());
         plan.putBoolean("images", true);
         plan.put("visibility", rule.toTag());
         NetworkManager.sendToServer(new BulkEditMessage(plan));
@@ -34,7 +33,7 @@ public final class BulkImageEditor {
         }) {
             @Override public Component getName() { return Component.translatable("bmpquests.images.title", images.size()); }
         };
-        VisibilityConfig.fill(group, ((QuestScreenAccessor)screen).bmpquests$getFile(), rule[0], v -> rule[0] = v);
+        VisibilityConfig.fill(group, images.getFirst().getQuestFile(), rule[0], v -> rule[0] = v);
         new EditConfigScreen(group).setAutoclose(false).openGui();
     }
 }

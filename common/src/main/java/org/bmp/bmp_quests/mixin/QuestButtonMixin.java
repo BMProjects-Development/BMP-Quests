@@ -17,7 +17,7 @@ public abstract class QuestButtonMixin {
 
     @Inject(method = "addMultiSelectionContextMenuItems", at = @At("HEAD"))
     private void bmpquests$bulk(Collection<Quest> quests, List<ContextMenuItem> menu, CallbackInfo ci) {
-        if (quests.size() > 1 && ((QuestScreenAccessor)questScreen).bmpquests$getFile().canEdit()) {
+        if (quests.size() > 1 && quests.iterator().next().getQuestFile().canEdit()) {
             menu.add(new ContextMenuItem(Component.translatable("bmpquests.bulk"), ThemeProperties.EDIT_ICON.get(),
                     button -> BulkEditScreen.open(questScreen, quests)));
         }

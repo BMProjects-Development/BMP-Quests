@@ -45,7 +45,7 @@ After integration runs, build release artifacts **without** `-PintegrationTests`
 
 Update `version`, add matching notes under `changelogs/`, then run the relevant unit and integration checks. Publishing is opt-in: ordinary commits and pull requests only build and verify supported targets. Pushing a tag does not trigger this workflow.
 
-Put **one command on its own line in the head commit message** pushed to `main`. It may be the commit title or a separate line in its body. Earlier commits in the same push are ignored. For a squash merge, put the command in the final squash commit message.
+Put **one command on its own line in the head commit message** pushed to `main`. It may be the commit title or a separate line in its body. The parser treats every line starting with the word `release` as a command, regardless of case. If the command is in the body, use a title such as `Prepare BMP Quests 1.1.0`. Earlier commits in the same push are ignored. For a squash merge, put the command in the final squash commit message.
 
 | Command | Published builds |
 | --- | --- |
